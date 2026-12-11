@@ -17,6 +17,8 @@ int main() {
     service.addRoom(std::make_shared<StandardRoom>("101", "Утренний двор", 1, 75));
     service.addRoom(std::make_shared<ComfortRoom>("102", "Садовый", 2, 120));
     service.addRoom(std::make_shared<SuiteRoom>("201", "Терраса", 2, 160));
+    service.addGuest(std::make_shared<const Guest>("G1", "Анна Романова"));
+    service.addGuest(std::make_shared<const Guest>("G2", "Максим Орлов"));
     httplib::Server server;
     server.set_exception_handler([](const auto&, auto& response, std::exception_ptr failure) {
         try {
@@ -56,9 +58,9 @@ int main() {
         reply(response, 200, dto(*room));
     });
     const auto guestDto = [](const Guest& guest) { return Json{{"id", guest.id()}, {"name", guest.name()}}; };
-    const auto guestText = [](const Json& body, const char* field) {
+    const auto readText = [](const Json& body, const char* field) {
         if (!body.contains(field) || !body[field].is_string())
-            throw ValidationError("Проверьте данные гостя", {{field, "Ожидается строка"}});
+            throw ValidationError("Проверьте данные формы", {{field, "Ожидается строка"}});
         return body[field].get<std::string>();
     };
     server.Get("/api/guests", [&](const auto&, auto& response) {
@@ -71,7 +73,7 @@ int main() {
     });
     server.Post("/api/guests", [&](const auto& request, auto& response) {
         const auto body = Json::parse(request.body);
-        const auto guest = std::make_shared<const Guest>(guestText(body, "id"), guestText(body, "name"));
+        const auto guest = std::make_shared<const Guest>(readText(body, "id"), readText(body, "name"));
         service.addGuest(guest);
         response.set_header("Location", "/api/guests/" + guest->id());
         reply(response, 201, guestDto(*guest));
@@ -79,7 +81,29 @@ int main() {
     server.Patch(R"(/api/guests/([A-Za-z0-9-]+))", [&](const auto& request, auto& response) {
         const auto body = Json::parse(request.body);
         if (body.contains("id")) throw ValidationError("Код гостя нельзя изменить", {{"id", "Поле неизменяемо"}});
-        reply(response, 200, guestDto(*service.renameGuest(request.matches[1], guestText(body, "name"))));
+        reply(response, 200, guestDto(*service.renameGuest(request.matches[1], readText(body, "name"))));
+    });
+    const auto bookingDto = [](const Booking& booking) {
+        return Json{{"id", booking.id()}, {"roomId", booking.roomId()}, {"guestId", booking.guestId()},
+            {"arrival", booking.arrival()}, {"departure", booking.departure()}, {"cancelled", booking.cancelled()}};
+    };
+    server.Get("/api/bookings", [&](const auto&, auto& response) {
+        Json body = Json::array();
+        for (const auto& booking : service.bookings()) body.push_back(bookingDto(booking));
+        reply(response, 200, body);
+    });
+    server.Get(R"(/api/bookings/(B[0-9]+))", [&](const auto& request, auto& response) {
+        reply(response, 200, bookingDto(service.booking(request.matches[1])));
+    });
+    server.Post("/api/bookings", [&](const auto& request, auto& response) {
+        const auto body = Json::parse(request.body);
+        const auto booking = service.reserve(readText(body, "roomId"), readText(body, "guestId"),
+            readText(body, "arrival"), readText(body, "departure"));
+        response.set_header("Location", "/api/bookings/" + booking.id());
+        reply(response, 201, bookingDto(booking));
+    });
+    server.Post(R"(/api/bookings/(B[0-9]+)/cancel)", [&](const auto& request, auto& response) {
+        reply(response, 200, bookingDto(service.cancel(request.matches[1])));
     });
     std::cout << "Hotel API: http://127.0.0.1:8080\n" << std::flush;
     if (!server.listen("127.0.0.1", 8080)) {

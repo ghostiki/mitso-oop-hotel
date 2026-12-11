@@ -1,15 +1,45 @@
 #pragma once
 #include "hotel/repository.hpp"
 #include "hotel/guest.hpp"
+#include "hotel/booking.hpp"
 #include <mutex>
 
 namespace hotel {
 class HotelService {
     IRoomRepository& rooms_;
     std::map<std::string, std::shared_ptr<const Guest>> guests_;
+    std::vector<Booking> bookings_;
+    BookingPolicy policy_;
     mutable std::mutex mutex_;
 public:
     explicit HotelService(IRoomRepository& rooms) : rooms_(rooms) {}
+    std::vector<Booking> bookings() const {
+        std::lock_guard lock(mutex_);
+        return bookings_;
+    }
+    Booking reserve(const std::string& roomId, const std::string& guestId,
+                    const std::string& arrival, const std::string& departure) {
+        std::lock_guard lock(mutex_);
+        rooms_.find(roomId);
+        findGuest(guestId);
+        Booking booking("B" + std::to_string(bookings_.size() + 1), roomId, guestId, arrival, departure);
+        policy_.validate(booking, bookings_);
+        bookings_.push_back(booking);
+        return booking;
+    }
+    Booking booking(const std::string& id) const {
+        std::lock_guard lock(mutex_);
+        const auto found = std::find_if(bookings_.begin(), bookings_.end(), [&](const auto& b) { return b.id() == id; });
+        if (found == bookings_.end()) throw NotFoundError("Бронь не найдена");
+        return *found;
+    }
+    Booking cancel(const std::string& id) {
+        std::lock_guard lock(mutex_);
+        const auto found = std::find_if(bookings_.begin(), bookings_.end(), [&](const auto& b) { return b.id() == id; });
+        if (found == bookings_.end()) throw NotFoundError("Бронь не найдена");
+        found->cancel();
+        return *found;
+    }
     auto rooms() const { std::lock_guard lock(mutex_); return rooms_.all(); }
     auto room(const std::string& id) const { std::lock_guard lock(mutex_); return rooms_.find(id); }
     void addRoom(RoomPtr room) {

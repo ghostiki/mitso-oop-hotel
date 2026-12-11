@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ def check(method, path, status, body=None):
         response = error
     with response:
         payload = json.load(response)
-        assert response.code == status, (method, path, status, response.code, payload)
+        assert response.code in (status if isinstance(status, tuple) else (status,)), (method, path, status, response.code, payload)
         print(method, path, response.code)
         return payload, response.headers
 
@@ -46,5 +47,17 @@ with subprocess.Popen([str(Path("server/build-ninja/hotel.exe").resolve())],
         _, headers = check("POST", "/api/guests", 201, {"id": "G9", "name": "Тест"})
         assert headers["Location"] == "/api/guests/G9"
         check("PATCH", headers["Location"], 200, {"name": "Анна"})
+        booking = {"roomId": "101", "guestId": "G9", "arrival": "2027-01-10", "departure": "2027-01-12"}
+        def reserve_once(_):
+            payload, _ = check("POST", "/api/bookings", (201, 409), booking)
+            return payload
+        with ThreadPoolExecutor(2) as pool:
+            outcomes = list(pool.map(reserve_once, range(2)))
+        assert sum("id" in outcome for outcome in outcomes) == 1
+        check("POST", "/api/bookings", 400, {**booking, "departure": "2027-01-10"})
+        check("POST", "/api/bookings", 201, {**booking, "arrival": "2027-01-12", "departure": "2027-01-14"})
+        check("POST", "/api/bookings/B1/cancel", 200)
+        check("POST", "/api/bookings/B1/cancel", 409)
+        check("POST", "/api/bookings", 201, booking)
     finally:
         server.terminate()
