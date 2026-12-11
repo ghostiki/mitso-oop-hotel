@@ -1,5 +1,6 @@
 #pragma once
 #include "hotel/room.hpp"
+#include "hotel/error.hpp"
 #include <map>
 #include <memory>
 #include <vector>
@@ -11,6 +12,7 @@ public:
     virtual ~IRoomRepository() = default;
     virtual std::vector<RoomPtr> all() const = 0;
     virtual RoomPtr find(const std::string& id) const = 0;
+    virtual bool contains(const std::string& id) const = 0;
     virtual void save(RoomPtr room) = 0;
 };
 
@@ -24,7 +26,11 @@ public:
     }
     RoomPtr find(const std::string& id) const override {
         const auto found = rooms_.find(id);
-        return found == rooms_.end() ? nullptr : found->second;
+        if (found == rooms_.end()) throw NotFoundError("Номер не найден");
+        return found->second;
+    }
+    bool contains(const std::string& id) const override {
+        return rooms_.contains(id);
     }
     void save(RoomPtr room) override {
         const auto id = room->id();
