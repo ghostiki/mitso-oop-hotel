@@ -10,7 +10,7 @@ import './style.css';
 function Fault(): never { throw new Error('Проверка ErrorBoundary'); }
 
 function App() {
-  const { rooms: catalog, setRooms: setCatalog, pending, error } = useFetch<Room>('/rooms.json');
+  const { rooms: catalog, setRooms: setCatalog, pending, error, retry } = useFetch<Room>('/api/rooms');
   const [crash, setCrash] = useState(false);
   const [query, setQuery] = useState('');
   const visible = catalog.filter(room => room.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -20,7 +20,7 @@ function App() {
     const amenity = { standard: 'Односпальная кровать', comfort: 'Балкон', suite: 'Гостиная' }[draft.kind];
     setCatalog(previous => [...previous, { ...draft, amenity }]);
   }
-  return <main><h1>Номера гостиницы</h1>{pending && <p role="status">Загрузка…</p>}{error && <p role="alert">{error}</p>}<label className="search">Поиск по названию<input value={query} onChange={event => setQuery(event.target.value)} /></label><section className="catalog">
+  return <main><h1>Номера гостиницы</h1>{pending && <p role="status">Загрузка…</p>}{error && <div role="alert">{error} <button onClick={retry}>Повторить</button></div>}<label className="search">Поиск по названию<input value={query} onChange={event => setQuery(event.target.value)} /></label><section className="catalog">
     {visible.map(room => <RoomCard key={room.id} room={room} />)}
   </section><RoomForm save={save} />
     <details><summary>Диагностика</summary><button onClick={() => setCrash(true)}>Проверить ошибку рендера</button>
