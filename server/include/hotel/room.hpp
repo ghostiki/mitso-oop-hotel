@@ -1,5 +1,7 @@
 #pragma once
 #include <stdexcept>
+#include <ostream>
+#include <tuple>
 #include <string>
 #include <utility>
 
@@ -31,6 +33,9 @@ public:
     const std::string& name() const { return name_; }
     int capacity() const { return capacity_; }
     int price() const { return price_; }
+    bool operator<(const Room& other) const { return std::tie(name_, id_) < std::tie(other.name_, other.id_); }
+    bool operator==(const Room& other) const { return name_ == other.name_ && id_ == other.id_; }
+    friend std::ostream& operator<<(std::ostream& out, const Room& room) { return out << room.describe(); }
 };
 
 class StandardRoom final : public Room {
