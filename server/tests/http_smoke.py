@@ -20,7 +20,7 @@ def check(method, path, status, body=None):
         print(method, path, response.code)
         return payload, response.headers
 
-with subprocess.Popen([str(Path("server/build-ninja/hotel.exe").resolve())],
+with subprocess.Popen([str(Path("server/build-ninja/hotel.exe").resolve()), "--demo"],
                       creationflags=subprocess.CREATE_NO_WINDOW) as server:
     try:
         for attempt in range(30):

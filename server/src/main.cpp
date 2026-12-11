@@ -1,6 +1,7 @@
 #include "hotel/dto.hpp"
 #include "hotel/room_input.hpp"
-#include "hotel/service.hpp"
+#include "hotel/seed.hpp"
+#include <string_view>
 #include <httplib.h>
 #include <iostream>
 
@@ -11,15 +12,15 @@ void reply(httplib::Response& response, int status, const Json& body) {
     response.set_content(body.dump(), "application/json; charset=utf-8");
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2 || (argc == 2 && std::string_view(argv[1]) != "--demo")) {
+        std::cerr << "Использование: hotel [--demo]\n";
+        return 2;
+    }
     InMemoryRoomRepository repository;
     NoOverlapPolicy policy;
     HotelService service(repository, policy);
-    service.addRoom(RoomFactory::create("standard", "101", "Утренний двор", 1, 75));
-    service.addRoom(RoomFactory::create("comfort", "102", "Садовый", 2, 120));
-    service.addRoom(RoomFactory::create("suite", "201", "Терраса", 2, 160));
-    service.addGuest(std::make_shared<const Guest>("G1", "Анна Романова"));
-    service.addGuest(std::make_shared<const Guest>("G2", "Максим Орлов"));
+    if (argc == 2) seed(service);
     httplib::Server server;
     server.set_exception_handler([](const auto&, auto& response, std::exception_ptr failure) {
         try {
