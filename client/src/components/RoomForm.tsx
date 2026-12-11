@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ApiError } from '../api/ApiClient';
 import { kindLabel, type RoomKind } from '../types';
 
 export type RoomDraft = { id: string; name: string; kind: RoomKind; capacity: number; price: number };
@@ -7,9 +8,11 @@ export type FieldErrors = Partial<Record<keyof RoomDraft, string>>;
 export function RoomForm({ save }: { save: (room: RoomDraft) => void | Promise<void> }) {
   const [kind, setKind] = useState<RoomKind>('standard');
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     const form = event.currentTarget;
     const values = new FormData(form);
     const draft = { id: String(values.get('id')).trim(), name: String(values.get('name')).trim(),
@@ -22,12 +25,23 @@ export function RoomForm({ save }: { save: (room: RoomDraft) => void | Promise<v
     setErrors(next);
     setMessage('');
     if (Object.keys(next).length) return;
+    setSending(true);
     try {
       await save(draft);
       form.reset();
       setKind('standard');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Не удалось сохранить номер');
+      if (error instanceof ApiError && error.status === 400) {
+        for (const key of ['id', 'name', 'capacity', 'price', 'kind'] as const) {
+          const field = error.fields[key];
+          if (typeof field === 'string') next[key] = field;
+        }
+        setErrors({ ...next });
+      }
+      if (error instanceof ApiError && error.status === 409) setErrors({ id: error.message });
+      else if (!Object.keys(next).length) setMessage(error instanceof Error ? error.message : 'Не удалось сохранить номер');
+    } finally {
+      setSending(false);
     }
   }
   return <form onSubmit={submit} noValidate aria-label="Добавить номер">
@@ -43,9 +57,9 @@ export function RoomForm({ save }: { save: (room: RoomDraft) => void | Promise<v
         const value = event.target.value;
         if (value === 'standard' || value === 'comfort' || value === 'suite') setKind(value);
       }}>{(['standard', 'comfort', 'suite'] satisfies RoomKind[]).map(value =>
-        <option value={value} key={value}>{kindLabel(value)}</option>)}</select></label>
+        <option value={value} key={value}>{kindLabel(value)}</option>)}</select>{errors.kind && <small>{errors.kind}</small>}</label>
     </div>
     {message && <p role="alert">{message}</p>}
-    <button>Добавить</button>
+    <button disabled={sending}>{sending ? 'Сохранение…' : 'Добавить'}</button>
   </form>;
 }

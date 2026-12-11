@@ -1,3 +1,16 @@
-# Контракт API
+# Контракт HTTP API
 
-GET /api/rooms возвращает массив номеров со статусом 200. GET /api/rooms/{id} возвращает отдельный номер или ошибку 404. Номер содержит id, name, kind, amenity, capacity и price. Цена указана в BYN за ночь. Ошибки содержат code, message и при наличии fields. Статусы приложения — 400, 404, 409 и 500.
+JSON, UTF-8. Ошибки содержат `code`, `message` и при наличии `fields` (поле → сообщение). Статусы приложения — 400, 404, 409 и 500.
+
+| Метод и путь | Тело запроса | Успех |
+| --- | --- | --- |
+| GET /api/rooms | — | 200, массив номеров |
+| GET /api/rooms/{id} | — | 200, номер |
+| POST /api/rooms | id, name, kind, capacity, price | 201, номер, Location |
+| PATCH /api/rooms/{id} | изменяемые поля из POST, кроме id | 200, номер |
+| GET /api/guests | — | 200, массив гостей |
+| GET /api/guests/{id} | — | 200, гость |
+| POST /api/guests | id, name | 201, гость, Location |
+| PATCH /api/guests/{id} | name | 200, гость |
+
+`kind` принимает `standard`, `comfort`, `suite`. `capacity` — целое от 1 до 8. `price` — целое от 1 до 10 000 BYN за ночь. Номер в ответе дополнительно содержит `amenity`. Дубликат идентификатора возвращает 409. Данные хранятся в памяти процесса сервера.

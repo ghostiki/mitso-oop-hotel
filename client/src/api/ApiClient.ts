@@ -18,8 +18,20 @@ export class ApiClient {
     this.#request = request;
   }
 
-  async get<T>(path: string, signal?: AbortSignal): Promise<T> {
-    const response = await this.#request(this.#base + path, { signal });
+  get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    return this.#send<T>(path, { signal });
+  }
+
+  create<T>(path: string, body: unknown): Promise<T> {
+    return this.#send<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+
+  update<T>(path: string, body: unknown): Promise<T> {
+    return this.#send<T>(path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+
+  async #send<T>(path: string, options: RequestInit): Promise<T> {
+    const response = await this.#request(this.#base + path, options);
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
       const messages: Record<number, string> = {
