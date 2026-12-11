@@ -13,10 +13,11 @@ void reply(httplib::Response& response, int status, const Json& body) {
 
 int main() {
     InMemoryRoomRepository repository;
-    HotelService service(repository);
-    service.addRoom(std::make_shared<StandardRoom>("101", "Утренний двор", 1, 75));
-    service.addRoom(std::make_shared<ComfortRoom>("102", "Садовый", 2, 120));
-    service.addRoom(std::make_shared<SuiteRoom>("201", "Терраса", 2, 160));
+    NoOverlapPolicy policy;
+    HotelService service(repository, policy);
+    service.addRoom(RoomFactory::create("standard", "101", "Утренний двор", 1, 75));
+    service.addRoom(RoomFactory::create("comfort", "102", "Садовый", 2, 120));
+    service.addRoom(RoomFactory::create("suite", "201", "Терраса", 2, 160));
     service.addGuest(std::make_shared<const Guest>("G1", "Анна Романова"));
     service.addGuest(std::make_shared<const Guest>("G2", "Максим Орлов"));
     httplib::Server server;

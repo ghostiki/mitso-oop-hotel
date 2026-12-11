@@ -1,7 +1,7 @@
 #pragma once
 #include "hotel/repository.hpp"
 #include "hotel/guest.hpp"
-#include "hotel/booking.hpp"
+#include "hotel/booking_policy.hpp"
 #include <mutex>
 
 namespace hotel {
@@ -9,10 +9,10 @@ class HotelService {
     IRoomRepository& rooms_;
     std::map<std::string, std::shared_ptr<const Guest>> guests_;
     std::vector<Booking> bookings_;
-    BookingPolicy policy_;
+    const IBookingPolicy& policy_;
     mutable std::mutex mutex_;
 public:
-    explicit HotelService(IRoomRepository& rooms) : rooms_(rooms) {}
+    HotelService(IRoomRepository& rooms, const IBookingPolicy& policy) : rooms_(rooms), policy_(policy) {}
     std::vector<Booking> bookings() const {
         std::lock_guard lock(mutex_);
         return bookings_;

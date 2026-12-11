@@ -44,13 +44,4 @@ public:
     }
 };
 
-class BookingPolicy {
-public:
-    void validate(const Booking& candidate, const std::vector<Booking>& current) const {
-        for (const auto& booking : current) {
-            if (!booking.cancelled() && booking.roomId() == candidate.roomId() && booking.overlaps(candidate))
-                throw ConflictError("Номер уже забронирован на часть выбранного периода");
-        }
-    }
-};
 }
