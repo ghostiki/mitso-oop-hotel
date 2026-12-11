@@ -12,3 +12,7 @@ export function kindLabel(kind: RoomKind): string {
     case 'suite': return 'Люкс';
   }
 }
+
+export type Guest = { id: string; name: string };
+export type BookingDraft = { roomId: string; guestId: string; arrival: string; departure: string };
+export type Booking = BookingDraft & { id: string; cancelled: boolean };

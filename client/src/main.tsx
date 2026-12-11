@@ -1,30 +1,71 @@
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RoomCard } from './components/RoomCard';
-import { RoomForm, type RoomDraft } from './components/RoomForm';
-import { useState } from 'react';
-import { useFetch } from './useFetch';
-import type { Room } from './types';
-import { api } from './api/ApiClient';
+import { RoomForm } from './components/RoomForm';
+import { BookingForm } from './components/BookingForm';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { store } from './store/HotelStore';
 import './style.css';
 
-function Fault(): never { throw new Error('Проверка ErrorBoundary'); }
-
 function App() {
-  const { rooms: catalog, setRooms: setCatalog, pending, error, retry } = useFetch<Room>('/api/rooms');
-  const [crash, setCrash] = useState(false);
+  const state = useSyncExternalStore(store.subscribe, store.snapshot);
   const [query, setQuery] = useState('');
-  const visible = catalog.filter(room => room.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const [message, setMessage] = useState('');
+  useEffect(() => { void store.load(); }, []);
+  const visible = state.rooms.filter(room => room.name.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((left, right) => left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
-  async function save(draft: RoomDraft) {
-    const room = await api.create<Room>('/api/rooms', draft);
-    setCatalog(previous => [...previous, room]);
+
+  async function addGuest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setMessage('');
+    try {
+      await store.saveGuest({ id: String(values.get('guestId')).trim(), name: String(values.get('guestName')).trim() });
+      form.reset();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Не удалось добавить гостя');
+    }
   }
-  return <main><h1>Номера гостиницы</h1>{pending && <p role="status">Загрузка…</p>}{error && <div role="alert">{error} <button onClick={retry}>Повторить</button></div>}<label className="search">Поиск по названию<input value={query} onChange={event => setQuery(event.target.value)} /></label><section className="catalog">
-    {visible.map(room => <RoomCard key={room.id} room={room} />)}
-  </section><RoomForm save={save} />
-    <details><summary>Диагностика</summary><button onClick={() => setCrash(true)}>Проверить ошибку рендера</button>
-    <ErrorBoundary>{crash && <Fault />}</ErrorBoundary></details></main>;
+
+  async function cancel(id: string) {
+    setMessage('');
+    try { await store.cancel(id); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Не удалось отменить бронь'); }
+  }
+
+  return <main>
+    <header><h1>Гостиница</h1></header>
+    {state.loading ? <p role="status">Загрузка…</p> : state.error
+      ? <div role="alert">{state.error} <button onClick={() => store.load()}>Повторить</button></div>
+      : <>
+        <label className="search">Поиск по названию<input value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <section className="catalog" aria-label="Номера">
+          {visible.map(room => <RoomCard key={room.id} room={room} />)}
+        </section>
+        {!visible.length && <p>Номера не найдены.</p>}
+        <div className="forms">
+          <RoomForm save={draft => store.saveRoom(draft)} />
+          <form onSubmit={addGuest}>
+            <h2>Добавить гостя</h2>
+            <div className="fields"><label>Код гостя<input name="guestId" required /></label>
+            <label>Имя гостя<input name="guestName" required /></label></div>
+            <button>Добавить гостя</button>
+          </form>
+          <BookingForm {...state} save={draft => store.reserve(draft)} />
+        </div>
+        {message && <p role="alert">{message}</p>}
+        <section className="bookings">
+          <h2>Бронирования</h2>
+          {state.bookings.length ? <ul>{state.bookings.map(booking => <li key={booking.id}>
+            <span>{booking.id} · № {booking.roomId} · {state.guests.find(guest => guest.id === booking.guestId)?.name}
+              {' · '}{booking.arrival} — {booking.departure}</span>
+            {booking.cancelled ? <span>Отменена</span>
+              : <button disabled={state.pending} onClick={() => cancel(booking.id)}>Отменить</button>}
+          </li>)}</ul> : <p>Пока нет бронирований.</p>}
+        </section>
+      </>}
+  </main>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /></ErrorBoundary>);

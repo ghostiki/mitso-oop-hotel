@@ -12,5 +12,11 @@ JSON, UTF-8. Ошибки содержат `code`, `message` и при нали�
 | GET /api/guests/{id} | — | 200, гость |
 | POST /api/guests | id, name | 201, гость, Location |
 | PATCH /api/guests/{id} | name | 200, гость |
+| GET /api/bookings | — | 200, массив броней |
+| GET /api/bookings/{id} | — | 200, бронь |
+| POST /api/bookings | roomId, guestId, arrival, departure | 201, бронь, Location |
+| POST /api/bookings/{id}/cancel | — | 200, отменённая бронь |
 
 `kind` принимает `standard`, `comfort`, `suite`. `capacity` — целое от 1 до 8. `price` — целое от 1 до 10 000 BYN за ночь. Номер в ответе дополнительно содержит `amenity`. Дубликат идентификатора возвращает 409. Данные хранятся в памяти процесса сервера.
+
+Бронь дополнительно содержит `id` и `cancelled`. Даты принимаются в формате YYYY-MM-DD. День выезда свободен для нового заезда. Пересечение двух активных броней одного номера и повторная отмена возвращают 409.
