@@ -1,22 +1,23 @@
-#include "hotel/room.hpp"
+#include "hotel/service.hpp"
 #include <iostream>
-#include <memory>
-#include <type_traits>
-#include <vector>
 
-struct BaseValue { int id; };
-struct DetailedValue : BaseValue { int capacity; };
-static_assert(std::is_abstract_v<hotel::Room>);
+class FakeRepository final : public hotel::IRoomRepository {
+    hotel::RoomPtr room_;
+public:
+    std::vector<hotel::RoomPtr> all() const override { return room_ ? std::vector{room_} : std::vector<hotel::RoomPtr>{}; }
+    hotel::RoomPtr find(const std::string& id) const override { return room_ && room_->id() == id ? room_ : nullptr; }
+    void save(hotel::RoomPtr room) override { room_ = std::move(room); }
+};
+
+void demo(hotel::IRoomRepository& repository) {
+    hotel::HotelService service(repository);
+    service.addRoom(std::make_shared<hotel::StandardRoom>("101", "Утренний двор", 1, 75));
+    std::cout << service.rooms().at(0)->describe() << '\n';
+}
 
 int main() {
-    using namespace hotel;
-    std::vector<std::unique_ptr<Room>> rooms;
-    rooms.push_back(std::make_unique<StandardRoom>("101", "Утренний двор", 1, 75));
-    rooms.push_back(std::make_unique<ComfortRoom>("102", "Садовый", 2, 120));
-    rooms.push_back(std::make_unique<SuiteRoom>("201", "Терраса", 2, 160));
-    for (const auto& room : rooms)
-        std::cout << room->describe() << '\n';
-    const DetailedValue detailed{{101}, 1};
-    const BaseValue sliced = detailed;
-    std::cout << "После срезки остался код: " << sliced.id << '\n';
+    hotel::InMemoryRoomRepository real;
+    FakeRepository fake;
+    demo(real);
+    demo(fake);
 }
