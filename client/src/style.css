@@ -1,0 +1,7 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f2f2eb; color: #23332d; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1080px; margin: auto; padding: 48px 24px; }
+.catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 16px; }
+article, form { padding: 22px; background: white; border: 1px solid #cdd7ce; border-radius: 12px; }
+h1, h2, p { margin: 0 0 12px; }
+h2 { font-size: 1.2rem; }
