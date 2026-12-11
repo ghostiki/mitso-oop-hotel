@@ -1,7 +1,25 @@
 * { box-sizing: border-box; }
-body { margin: 0; background: #f2f2eb; color: #23332d; font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 1080px; margin: auto; padding: 48px 24px; }
-.catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 16px; }
-article, form { padding: 22px; background: white; border: 1px solid #cdd7ce; border-radius: 12px; }
-h1, h2, p { margin: 0 0 12px; }
-h2 { font-size: 1.2rem; }
+:root { color: #242d27; background: #f5f4ed; font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 1140px; margin: auto; padding: 48px 24px; }
+header { border-bottom: 1px solid #c9c8b9; margin-bottom: 22px; }
+h1 { font: 500 clamp(3rem, 8vw, 5.7rem)/1 Georgia, serif; margin: 0 0 20px; letter-spacing: -.05em; }
+h2 { font-size: 1.18rem; }
+h2, p { margin: 0 0 12px; }
+.catalog, .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+article, form, .bookings { padding: 22px; background: #fffefa; border: 1px solid #d5d4c7; border-radius: 12px; }
+article { border-top: 3px solid #60765c; }
+article p:first-child { color: #4a6650; font-size: .88rem; font-weight: 650; }
+article p:last-child { margin-bottom: 0; }
+.forms, .bookings { margin-top: 24px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-bottom: 14px; }
+label { display: block; font-size: .9rem; font-weight: 600; }
+input, select, button { font: inherit; border-radius: 6px; }
+input, select { width: 100%; margin-top: 4px; padding: 7px; color: inherit; background: white; border: 1px solid #838a7e; }
+.search { max-width: 315px; margin-bottom: 16px; }
+button { padding: 7px 12px; border: 1px solid #314935; background: #314935; color: white; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+small, [role=alert] { color: #9c2c1e; }
+ul { padding-left: 0; margin: 0; list-style: none; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid #d5d4c7; }
+@media (max-width: 420px) { main { padding: 30px 16px; } .fields { grid-template-columns: 1fr; } }

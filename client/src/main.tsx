@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RoomCard } from './components/RoomCard';
+import { RoomList } from './components/RoomList';
 import { RoomForm } from './components/RoomForm';
 import { BookingForm } from './components/BookingForm';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -40,10 +40,11 @@ function App() {
       ? <div role="alert">{state.error} <button onClick={() => store.load()}>Повторить</button></div>
       : <>
         <label className="search">Поиск по названию<input value={query} onChange={event => setQuery(event.target.value)} /></label>
-        <section className="catalog" aria-label="Номера">
-          {visible.map(room => <RoomCard key={room.id} room={room} />)}
-        </section>
-        {!visible.length && <p>Номера не найдены.</p>}
+        <RoomList>
+          {visible.length ? <RoomList.Grid>{visible.map(room =>
+            <RoomList.Item key={room.id} room={room} />)}</RoomList.Grid>
+            : <RoomList.Empty>Номера не найдены.</RoomList.Empty>}
+        </RoomList>
         <div className="forms">
           <RoomForm save={draft => store.saveRoom(draft)} />
           <form onSubmit={addGuest}>
