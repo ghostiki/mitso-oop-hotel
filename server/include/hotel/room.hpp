@@ -1,0 +1,28 @@
+#pragma once
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace hotel {
+class Room {
+    std::string id_, name_;
+    int capacity_, price_;
+
+public:
+    Room(std::string id, std::string name, int capacity, int price)
+        : id_(std::move(id)), name_(std::move(name)), capacity_(capacity), price_(price) {
+        if (id_.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") != std::string::npos || id_.empty())
+            throw std::invalid_argument("Код номера должен состоять из букв, цифр или дефисов");
+        if (name_.find_first_not_of(" \t\r\n") == std::string::npos)
+            throw std::invalid_argument("Укажите название номера");
+        if (capacity_ < 1 || capacity_ > 8)
+            throw std::invalid_argument("Вместимость должна быть от 1 до 8");
+        if (price_ < 1 || price_ > 10000)
+            throw std::invalid_argument("Стоимость должна быть от 1 до 10000");
+    }
+    const std::string& id() const { return id_; }
+    const std::string& name() const { return name_; }
+    int capacity() const { return capacity_; }
+    int price() const { return price_; }
+};
+}
