@@ -1,16 +1,59 @@
 #pragma once
 #include "hotel/repository.hpp"
+#include "hotel/guest.hpp"
+#include <mutex>
 
 namespace hotel {
 class HotelService {
     IRoomRepository& rooms_;
+    std::map<std::string, std::shared_ptr<const Guest>> guests_;
+    mutable std::mutex mutex_;
 public:
     explicit HotelService(IRoomRepository& rooms) : rooms_(rooms) {}
-    auto rooms() const { return rooms_.all(); }
-    auto room(const std::string& id) const { return rooms_.find(id); }
+    auto rooms() const { std::lock_guard lock(mutex_); return rooms_.all(); }
+    auto room(const std::string& id) const { std::lock_guard lock(mutex_); return rooms_.find(id); }
     void addRoom(RoomPtr room) {
+        std::lock_guard lock(mutex_);
         if (rooms_.contains(room->id())) throw ConflictError("Код номера уже существует");
         rooms_.save(std::move(room));
+    }
+    std::vector<std::shared_ptr<const Guest>> guests() const {
+        std::lock_guard lock(mutex_);
+        std::vector<std::shared_ptr<const Guest>> result;
+        for (const auto& entry : guests_) result.push_back(entry.second);
+        return result;
+    }
+    void addGuest(std::shared_ptr<const Guest> guest) {
+        std::lock_guard lock(mutex_);
+        if (!guests_.try_emplace(guest->id(), guest).second) throw ConflictError("Код гостя уже существует");
+    }
+    std::shared_ptr<const Guest> guest(const std::string& id) const {
+        std::lock_guard lock(mutex_);
+        return findGuest(id);
+    }
+    std::shared_ptr<const Guest> renameGuest(const std::string& id, const std::string& name) {
+        std::lock_guard lock(mutex_);
+        findGuest(id);
+        auto guest = std::make_shared<const Guest>(id, name);
+        guests_.insert_or_assign(id, guest);
+        return guest;
+    }
+
+private:
+    std::shared_ptr<const Guest> findGuest(const std::string& id) const {
+        const auto found = guests_.find(id);
+        if (found == guests_.end()) throw NotFoundError("Гость не найден");
+        return found->second;
+    }
+
+public:
+    template<class Change>
+    RoomPtr updateRoom(const std::string& id, Change change) {
+        std::lock_guard lock(mutex_);
+        const auto room = change(*rooms_.find(id));
+        if (room->id() != id) throw ValidationError("Код номера нельзя изменить");
+        rooms_.save(room);
+        return room;
     }
 };
 }
