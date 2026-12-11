@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError } from '../api/ApiClient';
 import type { Booking, BookingDraft, Guest, Room } from '../types';
 
 type Props = {
@@ -25,8 +24,7 @@ export function BookingForm({ rooms, guests, bookings, pending, save }: Props) {
     try {
       await save({ roomId: String(values.get('roomId')), guestId: String(values.get('guestId')), arrival, departure });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) setMessage(error.message);
-      else setMessage(error instanceof Error ? error.message : 'Не удалось создать бронь');
+      setMessage(error instanceof Error ? error.message : 'Не удалось создать бронь');
     }
   }
 
@@ -40,7 +38,8 @@ export function BookingForm({ rooms, guests, bookings, pending, save }: Props) {
       <label>Гость<select name="guestId" required>{guests.map(guest =>
         <option key={guest.id} value={guest.id}>{guest.name}</option>)}</select></label>
     </div>
-    {!available.length && <p>Нет свободных номеров на выбранные даты.</p>}
+    {!rooms.length ? <p>Сначала добавьте номер.</p> : !available.length && <p>Нет свободных номеров на выбранные даты.</p>}
+    {!guests.length && <p>Сначала добавьте гостя.</p>}
     {message && <p role="alert">{message}</p>}
     <button disabled={pending || !available.length || !guests.length}>{pending ? 'Обработка…' : 'Забронировать'}</button>
   </form>;

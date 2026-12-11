@@ -43,7 +43,7 @@ function App() {
         <RoomList>
           {visible.length ? <RoomList.Grid>{visible.map(room =>
             <RoomList.Item key={room.id} room={room} />)}</RoomList.Grid>
-            : <RoomList.Empty>Номера не найдены.</RoomList.Empty>}
+            : <RoomList.Empty>{state.rooms.length ? 'По этому запросу ничего не найдено.' : 'Каталог пуст. Добавьте первый номер.'}</RoomList.Empty>}
         </RoomList>
         <div className="forms">
           <RoomForm save={draft => store.saveRoom(draft)} />
@@ -63,7 +63,7 @@ function App() {
               {' · '}{booking.arrival} — {booking.departure}</span>
             {booking.cancelled ? <span>Отменена</span>
               : <button disabled={state.pending} onClick={() => cancel(booking.id)}>Отменить</button>}
-          </li>)}</ul> : <p>Пока нет бронирований.</p>}
+          </li>)}</ul> : <p>Пока нет бронирований. Выберите номер, гостя и даты в форме выше.</p>}
         </section>
       </>}
   </main>;
