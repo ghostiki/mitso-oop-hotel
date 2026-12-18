@@ -31,6 +31,13 @@ export class ApiClient {
   }
 
   async #send<T>(path: string, options: RequestInit): Promise<T> {
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.workers.dev')) {
+      const key = localStorage.getItem('hotel-demo') ?? crypto.randomUUID();
+      localStorage.setItem('hotel-demo', key);
+      const headers = new Headers(options.headers);
+      headers.set('X-Hotel-Demo', key);
+      options = { ...options, headers };
+    }
     const response = await this.#request(this.#base + path, options);
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
@@ -48,3 +55,4 @@ export class ApiClient {
   }
 }
 export const api = new ApiClient();
+

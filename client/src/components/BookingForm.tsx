@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import type { Booking, BookingDraft, Guest, Room } from '../types';
 
 type Props = {
+  initialRoom?: string;
   rooms: readonly Room[]; guests: readonly Guest[]; bookings: readonly Booking[];
   pending: boolean; save: (draft: BookingDraft) => Promise<void>;
 };
 
-export function BookingForm({ rooms, guests, bookings, pending, save }: Props) {
+export function BookingForm({ initialRoom, rooms, guests, bookings, pending, save }: Props) {
   const [arrival, setArrival] = useState('');
   const [departure, setDeparture] = useState('');
   const [message, setMessage] = useState('');
@@ -33,7 +34,7 @@ export function BookingForm({ rooms, guests, bookings, pending, save }: Props) {
     <div className="fields">
       <label>Заезд<input type="date" required value={arrival} onChange={event => setArrival(event.target.value)} /></label>
       <label>Выезд<input type="date" required value={departure} onChange={event => setDeparture(event.target.value)} /></label>
-      <label>Номер<select name="roomId" required>{available.map(room =>
+      <label>Номер<select defaultValue={initialRoom} name="roomId" required>{available.map(room =>
         <option key={room.id} value={room.id}>{room.id} · {room.name}</option>)}</select></label>
       <label>Гость<select name="guestId" required>{guests.map(guest =>
         <option key={guest.id} value={guest.id}>{guest.name}</option>)}</select></label>
@@ -44,3 +45,4 @@ export function BookingForm({ rooms, guests, bookings, pending, save }: Props) {
     <button disabled={pending || !available.length || !guests.length}>{pending ? 'Обработка…' : 'Забронировать'}</button>
   </form>;
 }
+
