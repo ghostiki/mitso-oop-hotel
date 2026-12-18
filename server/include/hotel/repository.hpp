@@ -13,6 +13,7 @@ public:
     virtual std::vector<RoomPtr> all() const = 0;
     virtual RoomPtr find(const std::string& id) const = 0;
     virtual bool contains(const std::string& id) const = 0;
+    virtual void remove(const std::string& id) = 0;
     virtual void save(RoomPtr room) = 0;
 };
 
@@ -31,6 +32,9 @@ public:
     }
     bool contains(const std::string& id) const override {
         return rooms_.contains(id);
+    }
+    void remove(const std::string& id) override {
+        if (!rooms_.erase(id)) throw NotFoundError("Номер не найден");
     }
     void save(RoomPtr room) override {
         const auto id = room->id();

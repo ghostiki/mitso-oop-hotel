@@ -46,6 +46,10 @@ int main(int argc, char** argv) {
     server.Get(R"(/api/rooms/([A-Za-z0-9-]+))", [&](const auto& request, auto& response) {
         reply(response, 200, dto(*service.room(request.matches[1])));
     });
+    server.Delete(R"(/api/rooms/([A-Za-z0-9-]+))", [&](const auto& request, auto& response) {
+        service.removeRoom(request.matches[1]);
+        response.status = 204;
+    });
     server.Post("/api/rooms", [&](const auto& request, auto& response) {
         const auto room = parseRoom(Json::parse(request.body));
         service.addRoom(room);

@@ -42,6 +42,15 @@ public:
     }
     auto rooms() const { std::lock_guard lock(mutex_); return rooms_.all(); }
     auto room(const std::string& id) const { std::lock_guard lock(mutex_); return rooms_.find(id); }
+    void removeRoom(const std::string& id) {
+        std::lock_guard lock(mutex_);
+        rooms_.find(id);
+        for (const auto& booking : bookings_) {
+            if (booking.roomId() == id && !booking.cancelled())
+                throw ConflictError("У номера есть активные бронирования");
+        }
+        rooms_.remove(id);
+    }
     void addRoom(RoomPtr room) {
         std::lock_guard lock(mutex_);
         if (rooms_.contains(room->id())) throw ConflictError("Код номера уже существует");

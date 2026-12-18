@@ -15,7 +15,7 @@ def check(method, path, status, body=None):
     except HTTPError as error:
         response = error
     with response:
-        payload = json.load(response)
+        payload = None if response.code == 204 else json.load(response)
         assert response.code in (status if isinstance(status, tuple) else (status,)), (method, path, status, response.code, payload)
         print(method, path, response.code)
         return payload, response.headers
@@ -59,5 +59,8 @@ with subprocess.Popen([str(Path("server/build-ninja/hotel.exe").resolve()), "--d
         check("POST", "/api/bookings/B1/cancel", 200)
         check("POST", "/api/bookings/B1/cancel", 409)
         check("POST", "/api/bookings", 201, booking)
+        check("DELETE", "/api/rooms/101", 409)
+        check("DELETE", "/api/rooms/305", 204)
+        check("DELETE", "/api/rooms/305", 404)
     finally:
         server.terminate()
